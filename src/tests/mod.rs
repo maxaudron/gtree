@@ -31,9 +31,8 @@ fn build_path(path: &Path, repo: &str) -> PathBuf {
 }
 
 #[tokio::test]
+#[tracing_test::traced_test]
 async fn search_repos() -> Result<()> {
-    tracing_subscriber::fmt::init();
-
     let test_dir = tempfile::tempdir()?;
     let test_path = test_dir.path();
     debug!("test files placed in: {:?}", test_dir.path());

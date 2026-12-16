@@ -1,6 +1,6 @@
 {
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     parts.url = "github:hercules-ci/flake-parts";
     parts.inputs.nixpkgs-lib.follows = "nixpkgs";
     crane.url = "github:ipetkov/crane";
@@ -46,7 +46,9 @@
 
             nativeBuildInputs = with pkgs; [
               pkg-config
-              autoPatchelfHook
+              # autoPatchelfHook
+
+              asciidoctor
             ];
 
             buildInputs = with pkgs; [
@@ -66,6 +68,7 @@
               ./Cargo.lock
               (craneLib.fileset.commonCargoSources ./src)
               ./graphql
+              ./docs
             ];
           };
 
@@ -74,6 +77,11 @@
             // {
               inherit cargoArtifacts;
               src = fileSetForCrate;
+
+              postInstall = ''
+                asciidoctor -b manpage -a docdate="$(date --iso)" $src/docs/cli.adoc -o $out/share/man/man1/gtree.1
+                asciidoctor -b manpage -a docdate="$(date --iso)" $src/docs/config.adoc -o $out/share/man/man5/gtree.5
+              '';
             }
           );
         in
