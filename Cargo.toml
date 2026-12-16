@@ -9,7 +9,6 @@ repository = "https://gitlab.com/cocainefarm/gtree"
 
 [dependencies]
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
-futures = "0.3"
 nom = "8"
 
 itertools = "0.15"
@@ -43,6 +42,10 @@ xdg = "3"
 
 # terminal coloring
 ansi_term = "0.12"
+
+[build-dependencies]
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
 
 [dev-dependencies]
 tempfile = "3"

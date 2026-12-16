@@ -46,9 +46,6 @@
 
             nativeBuildInputs = with pkgs; [
               pkg-config
-              # autoPatchelfHook
-
-              asciidoctor
             ];
 
             buildInputs = with pkgs; [
@@ -66,6 +63,7 @@
             fileset = lib.fileset.unions [
               ./Cargo.toml
               ./Cargo.lock
+              ./build.rs
               (craneLib.fileset.commonCargoSources ./src)
               ./graphql
               ./docs
@@ -78,9 +76,29 @@
               inherit cargoArtifacts;
               src = fileSetForCrate;
 
+              nativeBuildInputs =
+                with pkgs;
+                [
+                  pkg-config
+
+                  installShellFiles
+                  asciidoctor
+                  jq
+                ]
+                ++ lib.optional pkgs.stdenv.hostPlatform.isLinux [
+                  pkgs.autoPatchelfHook
+                ];
+
               postInstall = ''
                 asciidoctor -b manpage -a docdate="$(date --iso)" $src/docs/cli.adoc -o $out/share/man/man1/gtree.1
                 asciidoctor -b manpage -a docdate="$(date --iso)" $src/docs/config.adoc -o $out/share/man/man5/gtree.5
+
+                export outDir=$(jq -r 'select(.reason == "build-script-executed" and (.package_id | contains("gtree"))) | .out_dir' "$cargoBuildLog" | head -n1)
+
+                installShellCompletion --cmd gtree \
+                  --bash $outDir/gtree.bash \
+                  --zsh $outDir/_gtree \
+                  --fish $outDir/gtree.fish
               '';
             }
           );
@@ -90,7 +108,10 @@
             checks = self.checks;
 
             inputsFrom = [ gtree ];
-            packages = [ toolchain.rust-analyzer pkgs.graphql-client ];
+            packages = [
+              toolchain.rust-analyzer
+              pkgs.graphql-client
+            ];
           };
 
           packages = {
