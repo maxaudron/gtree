@@ -1,4 +1,5 @@
 #![allow(unused)]
+#![allow(rustdoc::bare_urls)]
 //! Implementation to parse a few different types of urls/references to
 //! git repositories
 //!
@@ -77,7 +78,7 @@ impl Config {
             .or(self.settings.default_forge.as_deref())
             .ok_or(GitUrlError::NoForgeFound(rest.to_string()))?;
         let (rest, mut owner) = parse_owner(rest)?;
-        owner = owner.and_then(|s| if s.is_empty() { None } else { Some(s) });
+        owner = owner.filter(|&s| !s.is_empty());
         let path = if !rest.is_empty() {
             Some(rest.trim_end_matches(".git"))
         } else {

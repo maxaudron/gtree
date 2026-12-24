@@ -16,7 +16,7 @@ pub struct Config {
     pub auto_create_branches: bool,
 
     #[serde(flatten)]
-    pub generic: GenericForgeConfig
+    pub generic: GenericForgeConfig,
 }
 
 fn default_host() -> String {

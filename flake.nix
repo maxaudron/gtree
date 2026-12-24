@@ -38,27 +38,7 @@
           toolchain = fenix.packages.${system}.stable;
           craneLib = (crane.mkLib pkgs).overrideToolchain toolchain.toolchain;
 
-          # Common arguments can be set here to avoid repeating them later
-          # Note: changes here will rebuild all dependency crates
-          commonArgs = {
-            src = craneLib.cleanCargoSource ./.;
-            strictDeps = true;
-
-            nativeBuildInputs = with pkgs; [
-              pkg-config
-            ];
-
-            buildInputs = with pkgs; [
-              libgit2
-              openssl
-              aws-lc
-              file
-            ];
-          };
-
-          cargoArtifacts = craneLib.buildDepsOnly commonArgs;
-
-          fileSetForCrate = lib.fileset.toSource {
+          src = lib.fileset.toSource {
             root = ./.;
             fileset = lib.fileset.unions [
               ./Cargo.toml
@@ -70,30 +50,49 @@
             ];
           };
 
+          commonArgs = rec {
+            inherit src;
+
+            env = {
+              # ensure we use system libgit2 instead of the vendored one
+              LIBGIT2_NO_VENDOR = "1";
+
+              # fixes the test env not having dependencies
+              LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath buildInputs;
+            };
+
+            nativeBuildInputs = [
+              pkgs.pkg-config
+            ]
+            ++ (lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.autoPatchelfHook);
+
+            buildInputs = [
+              pkgs.libgit2
+              pkgs.openssl
+              pkgs.aws-lc
+              pkgs.file
+            ];
+          };
+
+          cargoArtifacts = craneLib.buildDepsOnly commonArgs;
+
           gtree = craneLib.buildPackage (
             commonArgs
             // {
               inherit cargoArtifacts;
-              src = fileSetForCrate;
 
-              nativeBuildInputs =
-                with pkgs;
-                [
-                  pkg-config
-
-                  installShellFiles
-                  asciidoctor
-                  jq
-                ]
-                ++ lib.optional pkgs.stdenv.hostPlatform.isLinux [
-                  pkgs.autoPatchelfHook
-                ];
+              nativeBuildInputs = commonArgs.nativeBuildInputs ++ [
+                pkgs.installShellFiles
+                pkgs.asciidoctor
+                pkgs.jq
+              ];
 
               postInstall = ''
                 asciidoctor -b manpage -a docdate="$(date --iso)" $src/docs/cli.adoc -o $out/share/man/man1/gtree.1
                 asciidoctor -b manpage -a docdate="$(date --iso)" $src/docs/config.adoc -o $out/share/man/man5/gtree.5
 
-                export outDir=$(jq -r 'select(.reason == "build-script-executed" and (.package_id | contains("gtree"))) | .out_dir' "$cargoBuildLog" | head -n1)
+                # export outDir=$(jq -r 'select(.reason == "build-script-executed" and (.package_id | contains("gtree"))) | .out_dir' "$cargoBuildLog" | head -n1)
+                export outDir="$sourceRoot/target/release/build/gtree-*/out"
 
                 installShellCompletion --cmd gtree \
                   --bash $outDir/gtree.bash \
@@ -104,6 +103,34 @@
           );
         in
         {
+          checks = {
+            inherit gtree;
+            gtree-clippy = craneLib.cargoClippy (
+              commonArgs
+              // {
+                inherit cargoArtifacts;
+                cargoClippyExtraArgs = "--all-targets -- --deny warnings";
+              }
+            );
+
+            gtree-doc = craneLib.cargoDoc (
+              commonArgs
+              // {
+                inherit cargoArtifacts;
+                env.RUSTDOCFLAGS = "--deny warnings";
+              }
+            );
+
+            # Check formatting
+            gtree-fmt = craneLib.cargoFmt {
+              inherit src;
+            };
+
+            gtree-toml-fmt = craneLib.taploFmt {
+              src = pkgs.lib.sources.sourceFilesBySuffices src [ ".toml" ];
+            };
+          };
+
           devShells.default = craneLib.devShell {
             checks = self.checks;
 

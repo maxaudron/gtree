@@ -1,5 +1,5 @@
 use clap::CommandFactory;
-use clap_complete::{generate_to, Shell};
+use clap_complete::{Shell, generate_to};
 
 include!("src/config/args.rs");
 
@@ -11,9 +11,14 @@ fn main() {
 
     let mut cmd = Args::command();
 
-    for shell in [Shell::Bash, Shell::Zsh, Shell::Fish, Shell::PowerShell, Shell::Elvish] {
-        let path = generate_to(shell, &mut cmd, "gtree", &outdir).unwrap();
-        println!("cargo:warning=completion file is generated: {path:?}");
+    for shell in [
+        Shell::Bash,
+        Shell::Zsh,
+        Shell::Fish,
+        Shell::PowerShell,
+        Shell::Elvish,
+    ] {
+        let _path = generate_to(shell, &mut cmd, "gtree", &outdir).unwrap();
+        // println!("cargo:warning=completion file is generated: {path:?}");
     }
-
 }

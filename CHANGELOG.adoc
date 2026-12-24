@@ -1,0 +1,19 @@
+== Release 1.2.0
+
+=== Features
+* use home directory as base for non-absolute forge directory
+* add github support
+* add clone command
+* allow using all kinds of git urls as scope
+* git clone ssh agent options
+* git ssh agent and known_hosts verification
+
+=== Fixes
+* filter out gitlab repos that have their repository disabled
+
+=== Internals
+* migrate back to libgit2
+
+=== Misc
+* added manpages for user documentation
+* added shell autocompletion files at build time

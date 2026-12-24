@@ -36,3 +36,20 @@ gtree clone git@github.com:maxaudron/gtree.git
 
 * link:docs/cli.adoc[CLI reference]
 * link:docs/config.adoc[Configuration reference]
+
+== Install
+
+Build and Run directly with nix or install it from the flake.
+
+[source,shell]
+---
+nix run github:maxaudron/gtree
+---
+
+Alternativly download and build with:
+
+[source,shell]
+---
+cargo install gtree
+---
+
